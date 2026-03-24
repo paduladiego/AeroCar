@@ -16,10 +16,10 @@ class UserRole:
     ADMIN_L5 = 'ADMIN_L5'        # Nível 5: Admin Técnico
 
 class DriverStatus:
-    NONE = 'NONE'
-    PENDING = 'PENDING'
-    APPROVED = 'APPROVED'
-    REJECTED = 'REJECTED'
+    NONE = 'nao_solicitado'
+    PENDING = 'aguardando_aprovacao'
+    APPROVED = 'aprovado'
+    REJECTED = 'rejeitado'
 
 class VehicleStatus:
     AVAILABLE = 'AVAILABLE'
@@ -35,15 +35,32 @@ class OwnershipType:
 # -------------------------------------------------------------------
 # ORM Models
 # -------------------------------------------------------------------
+class Unit(db.Model):
+    __tablename__ = 'units'
+    __table_args__ = {'schema': 'aerocar'}
+    
+    id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = db.Column(db.String(255), nullable=False)
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
 class User(db.Model):
     __tablename__ = 'users'
     __table_args__ = {'schema': 'aerocar'}
     
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    full_name = db.Column(db.String(255), nullable=False)
+    full_name = db.Column(db.String(150), nullable=False)
+    username = db.Column(db.String(50), unique=True, nullable=True)
     email = db.Column(db.String(255), unique=True, nullable=False)
-    role = db.Column(db.String(50), default=UserRole.USER_L1)
+    phone = db.Column(db.String(20), nullable=True)
+    password_hash = db.Column(db.String(255), nullable=True)
+    role = db.Column(db.String(50), nullable=False, default=UserRole.USER_L1)
     driver_status = db.Column(db.String(50), default=DriverStatus.NONE)
+    
+    unit_id = db.Column(UUID(as_uuid=True), db.ForeignKey('aerocar.units.id'), nullable=True)
+    unit = db.relationship('Unit', backref='users')
+    
     
     license_number = db.Column(db.String(50), nullable=True)
     license_expiry_date = db.Column(db.Date, nullable=True)
@@ -65,6 +82,9 @@ class Vehicle(db.Model):
     passenger_capacity = db.Column(db.Integer, nullable=False)
     status = db.Column(db.String(50), default=VehicleStatus.AVAILABLE)
     ownership_type = db.Column(db.String(50), nullable=False)
+    
+    unit_id = db.Column(UUID(as_uuid=True), db.ForeignKey('aerocar.units.id'), nullable=True)
+    unit = db.relationship('Unit', backref='vehicles')
     
     legal_license_expiry = db.Column(db.Date, nullable=True)
     tax_expiry = db.Column(db.Date, nullable=True)
@@ -94,6 +114,9 @@ class Reservation(db.Model):
     
     driver = db.relationship('User', backref='reservations')
     vehicle = db.relationship('Vehicle', backref='reservations')
+    
+    unit_id = db.Column(UUID(as_uuid=True), db.ForeignKey('aerocar.units.id'), nullable=True)
+    unit = db.relationship('Unit', backref='reservations_at_unit')
     
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
@@ -152,4 +175,13 @@ class Incident(db.Model):
     amount = db.Column(db.Numeric(10,2), nullable=False)
     status = db.Column(db.String(50), default='PENDING')
     created_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+class SystemSetting(db.Model):
+    __tablename__ = 'system_settings'
+    __table_args__ = {'schema': 'aerocar'}
+    
+    id = db.Column(db.Integer, primary_key=True)
+    key = db.Column(db.String(100), unique=True, nullable=False)
+    value = db.Column(JSONB, nullable=True)
     updated_at = db.Column(db.DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
