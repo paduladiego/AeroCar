@@ -17,8 +17,17 @@ def create_app():
     app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'default-key')
     app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    app.config['APP_VERSION'] = os.getenv('APP_VERSION', '1.0.0-BETA')
-    app.config['APP_ENV'] = os.getenv('APP_ENV', 'Development')
+    
+    # Padrão Aero: Injeção de Versão e Ambiente
+    base_version = 'v1.0.0'
+    app_suffix = os.getenv('APP_SUFFIX', '')
+    app.config['APP_VERSION'] = os.getenv('APP_VERSION', f"{base_version}{app_suffix}")
+    app.config['APP_ENV'] = os.getenv('APP_ENV', 'DEV')
+    app.config['ENABLE_SSO'] = os.getenv('ENABLE_SSO', 'False')
+    
+    # Padrão Aero: Forçar recarregamento de templates em desenvolvimento
+    app.config['TEMPLATES_AUTO_RELOAD'] = True
+    
     app.config['UPLOAD_FOLDER'] = os.getenv('UPLOAD_FOLDER', '/storage/documents/')
     
     if not os.path.exists(app.config['UPLOAD_FOLDER']):
@@ -48,7 +57,12 @@ def create_app():
 
     @app.route('/')
     def index():
-        from flask import redirect, url_for
+        from flask import redirect, url_for, session
+        if 'user_id' in session:
+            role = session.get('user_role', '')
+            if 'MGR' in role or 'ADMIN' in role:
+                return redirect(url_for('dashboard.index'))
+            return redirect(url_for('carpool.find_rides'))
         return redirect(url_for('auth.login'))
 
     @app.context_processor
@@ -75,23 +89,23 @@ def create_app():
             db.session.add(unit)
             db.session.commit()
             
-        from werkzeug.security import generate_password_hash
+        from utils.security import generate_password_hash
         admin = User.query.filter_by(username="admin").first()
         if not admin:
             admin = User(
                 full_name="Aero Administrator",
                 username="admin",
                 email="admin@aerocorp.mock",
-                password_hash=generate_password_hash("admin123"),
                 role=UserRole.ADMIN_L5,
                 driver_status=DriverStatus.NONE,
                 unit_id=unit.id
             )
             db.session.add(admin)
-            db.session.commit()
-            print("🚀 Sistema inicializado com sucesso! Acesse com user: 'admin' e senha: 'admin123'")
-        else:
-            print("⚠️ Sistema já estava inicializado. Nenhum dado foi duplicado.")
+        
+        # Sempre atualiza a senha para garantir o uso do novo Argon2 + Pepper
+        admin.password_hash = generate_password_hash("admin123")
+        db.session.commit()
+        print("🚀 Sistema inicializado/atualizado com sucesso! Acesse com user: 'admin' e senha: 'admin123'")
 
     @app.route('/test_routes')
     def test_routes():
@@ -101,8 +115,14 @@ def create_app():
     def health_check():
         return {"status": "ok", "module": "AeroCar API"}, 200
 
+    @app.route('/getAToken')
+    def get_a_token():
+        from routes.auth import handle_sso_callback
+        return handle_sso_callback()
+
     return app
 
 if __name__ == '__main__':
     app = create_app()
-    app.run(host='0.0.0.0', port=5000)
+    # Ativando modo debug para auto-reload de código e templates
+    app.run(host='0.0.0.0', port=5000, debug=True)

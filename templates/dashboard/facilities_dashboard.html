@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header flex-between">
+    <h1>Visão Geral da Frota (Facilities)</h1>
+    <div class="flex-center-y">
+        <button class="btn">Cadastrar Veículo</button>
+        <button class="btn btn-success">Aprovar Motoristas</button>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <!-- Card Manutenção -->
+    <div class="card">
+        <h3><span class="text-warning">⚠</span> Manutenções <span class="badge badge-warning">{{ maintenance_alerts|length }}</span></h3>
+        <p style="color: var(--text-dim); margin-bottom: 1.5rem;">Veículos agendados para revisão nos próximos 15 dias.</p>
+        
+        {% if maintenance_alerts %}
+            <ul class="list-unstyled">
+                {% for v in maintenance_alerts %}
+                <li class="list-item">
+                    <strong>{{ v.license_plate }}</strong> - {{ v.model }} <br>
+                    <small style="color: var(--text-dim);">Vencimento: {{ v.next_maintenance_date.strftime('%d/%m/%Y') if v.next_maintenance_date else 'IMEDIATA' }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Nenhuma manutenção preventiva próxima.</p>
+        {% endif %}
+    </div>
+
+    <!-- Card CNH -->
+    <div class="card">
+        <h3><span class="text-danger">⚠</span> CNHs Vencendo <span class="badge badge-danger">{{ cnh_alerts|length }}</span></h3>
+        <p style="color: var(--text-dim); margin-bottom: 1.5rem;">Motoristas com a CNH vencendo em 30 dias.</p>
+        
+        {% if cnh_alerts %}
+            <ul class="list-unstyled">
+                {% for user in cnh_alerts %}
+                <li class="list-item">
+                    <strong>{{ user.full_name }}</strong> <br>
+                    <small style="color: var(--text-dim);">Validade: {{ user.license_expiry_date.strftime('%d/%m/%Y') }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Todas as habilitações estão em dia.</p>
+        {% endif %}
+    </div>
+
+    <!-- Card IPVA e Licenciamento -->
+    <div class="card">
+        <h3><span class="text-danger">⚠</span> Licenciamento/IPVA <span class="badge badge-danger">{{ tax_alerts|length }}</span></h3>
+        <p style="color: var(--text-dim); margin-bottom: 1.5rem;">Documentação do veículo próxima ao vencimento.</p>
+        
+        {% if tax_alerts %}
+            <ul class="list-unstyled">
+                {% for v in tax_alerts %}
+                <li class="list-item">
+                    <strong>{{ v.license_plate }}</strong> - {{ v.model }}<br>
+                    <small style="color: var(--text-dim);">
+                        {% if v.tax_expiry %}IPVA: {{ v.tax_expiry.strftime('%d/%m/%Y') }}{% endif %}
+                        {% if v.legal_license_expiry %}Licen: {{ v.legal_license_expiry.strftime('%d/%m/%Y') }}{% endif %}
+                    </small>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Frota regularizada.</p>
+        {% endif %}
+    </div>
+
+    <!-- Card Renting Limite de KM -->
+    <div class="card">
+        <h3><span class="text-warning">⚠</span> Limites Locadora <span class="badge badge-warning">{{ renting_alerts|length }}</span></h3>
+        <p style="color: var(--text-dim); margin-bottom: 1.5rem;">Veículos de frota terceirizada próximos do KM contratual.</p>
+        
+        {% if renting_alerts %}
+            <ul class="list-unstyled">
+                {% for v in renting_alerts %}
+                <li class="list-item">
+                    <strong>{{ v.license_plate }}</strong> - {{ v.model }}<br>
+                    <small style="color: var(--text-dim);">KM Atual: {{ v.current_mileage }} / {{ v.contract_mileage_limit }} Max</small>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>Veículos locados dentro do limite.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

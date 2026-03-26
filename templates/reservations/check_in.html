@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-narrow animate-fade">
+    <h1>Check-in de Retirada</h1>
+    <div class="card">
+        <p style="margin-bottom: 1.5rem; color: var(--text-dim)">Confirme o estado atual do veículo <strong>{{ reservation.vehicle.license_plate }}</strong>.</p>
+        
+        <form method="POST">
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="initial_mileage">Quilometragem Inicial (KM)</label>
+                    <input type="number" id="initial_mileage" name="initial_mileage" value="{{ reservation.vehicle.current_mileage }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="fuel_level">Nível de Combustível (%)</label>
+                    <input type="number" id="fuel_level" name="fuel_level" value="100" min="0" max="100" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="damage_notes">Observações de Lataria / Pneus</label>
+                <textarea id="damage_notes" name="damage_notes" rows="4" placeholder="Descreva avarias prévias se houver..."></textarea>
+            </div>
+
+            <div class="form-group section-box">
+                <label class="flex-center-y" style="cursor: pointer; align-items: flex-start;">
+                    <input type="checkbox" name="accept_term" required id="accept_term">
+                    <span style="font-size: 0.9rem;">
+                        Aceito o <strong>Termo de Responsabilidade Digital</strong>. <br>
+                        Declaro estar ciente de que sou responsável pela conservação e infrações durante este período.
+                    </span>
+                </label>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-block" style="margin-top: 1.5rem;">Confirmar Retirada</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

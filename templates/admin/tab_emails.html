@@ -1,0 +1,22 @@
+{% extends "admin/settings_layout.html" %}
+
+{% block settings_content %}
+<h2 class="settings-tab-title">Controle de Domínios de E-mail</h3>
+<p class="text-dim" style="margin-bottom: 1.5rem;">Defina quais extensões corporativas (ex: @padula.one, @aerocar.com) ou e-mails exatos podem se cadastrar no sistema.</p>
+
+<div class="card card-dashed searchable-item">
+    <form method="POST">
+        <div class="form-group">
+            <label>E-mails e Domínios Permitidos (Separados por vírgula)</label>
+            <textarea name="allowed_emails" rows="4" placeholder="Ex: @aerocorp.mock, admin@kran.technology, @padula.one" {% if session.get('user_role') == 'AUDITOR_L4' %}disabled{% endif %}>{{ allowed_emails }}</textarea>
+            <small class="text-dim">Se vazio, qualquer e-mail poderá se cadastrar.</small>
+        </div>
+        
+        {% if session.get('user_role') != 'AUDITOR_L4' %}
+        <button type="submit" class="btn">Salvar Restrições</button>
+        {% else %}
+        <p class="text-warning">Auditores têm acesso apenas de leitura.</p>
+        {% endif %}
+    </form>
+</div>
+{% endblock %}

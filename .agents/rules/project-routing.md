@@ -11,6 +11,7 @@ O Agente deve ajustar seu comportamento técnico com base no diretório de traba
 - **Caminho raiz `./`**: Contexto **AeroCar** (Sistema de Gestão de Frota).
 - **Ação Obrigatória:** O Agente deve manter o arquivo `INFRASTRUCTURE.md` na raiz detalhando as configurações de deployment e volumes Docker.
 - **Arquivos Temporários:** Arquivos temporários ou de uso momentâneo devem ser salvos na pasta `./00_temp/`.
+- **Scripts em ./00_temp/**: Todo script Python criado nesta pasta deve obrigatoriamente incluir a lógica de `os.chdir` e `sys.path.append` para a raiz do projeto antes das importações locais, garantindo compatibilidade com o padrão Factory do Flask e carregamento de `.env`.
 
 ## 2. Contexto: AeroCar (Sistema de Gestão)
 **Localização:** Raiz `./`
@@ -22,6 +23,11 @@ O Agente deve ajustar seu comportamento técnico com base no diretório de traba
 ## 3. Comunicação e Segurança
 - **Criptografia:** Documentos sensíveis (CNH, fotos de vistorias) devem ser tratados via Fernet e armazenados de forma segura (S3/Buckets).
 - **Segredos:** Credenciais e chaves nunca devem ser hardcoded; use estritamente o arquivo `.env` na raiz.
+
+## 4. Boas Práticas de Frontend (Separation of Concerns)
+- **CSS Independente:** Proibido o uso de blocos `<style>` dentro de arquivos HTML/Jinja2. Todo estilo deve residir em arquivos `.css` dentro da pasta `/static/css/`.
+- **JS Independente:** Proibido o uso de blocos `<script>` embutidos nos templates. Toda a lógica de cliente deve residir em arquivos `.js` dentro da pasta `/static/js/`.
+- **Benefício:** Facilita a manutenção, cache do navegador e legibilidade do código.
 
 ## 4. Instruções para o Agente
 - Utilize a Skill `@aerocar-architect` para gerenciar a lógica de logística, manutenção e permissões de acesso (L1-L5).
@@ -38,6 +44,7 @@ Esta é a disposição oficial dos arquivos para garantir que o Agente opere nos
 │       └── aerocar-architect/
 │           └── SKILL.md              # Skill mestre de logística
 ├── migrations/                       # Migrações do Banco de Dados
+├── landing-pages/                    # Conteúdo do site institucional público
 ├── routes/                           # Blueprints da API (AeroCar)
 ├── static/                           # Assets estáticos e uploads locais
 ├── templates/                        # Templates Jinja2 (Dashboard e Admin)

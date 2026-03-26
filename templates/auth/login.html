@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="login-wrapper">
+    <div class="card card-auth">
+        <h2>Aero<span>Car</span> Access</h2>
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <div class="form-group">
+                <label for="username">Usuário corporativo</label>
+                <input type="text" id="username" name="username" required placeholder="Ex: admin ou e-mail" autocomplete="username">
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Senha</label>
+                <input type="password" id="password" name="password" required placeholder="Sua senha de acesso" autocomplete="current-password">
+            </div>
+            
+            <button type="submit" class="btn btn-block">Acessar Sistema</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Esqueceu sua senha? <a href="{{ url_for('auth.forgot_password') }}">Recuperar aqui</a></p>
+            <p style="margin-top: 0.5rem;">Não tem uma conta? <a href="{{ url_for('auth.register') }}">Cadastre-se aqui</a></p>
+        </div>
+
+        <!-- SSO Config check -->
+        {% if config.ENABLE_SSO and config.ENABLE_SSO.lower() == 'true' %}
+        <div class="hr-divider" style="margin: 1.5rem 0; position: relative; text-align: center;">
+            <span style="background: var(--secondary-bg); padding: 0 10px; position: relative; top: -10px; color: var(--text-dim); font-size: 0.8rem;">Ou continue com</span>
+        </div>
+        
+        <a href="{{ url_for('auth.login_microsoft') }}" class="btn btn-outline btn-block" style="display: flex; align-items: center; justify-content: center; gap: 10px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path fill="#f25022" d="M11.4 21.6H2.4v-9h9v9Zm10.2 0h-9v-9h9v9ZM11.4 11.4H2.4v-9h9v9Zm10.2 0h-9v-9h9v9Z"/></svg>
+            Entrar com MS Azure
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

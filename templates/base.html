@@ -1,18 +1,86 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AeroCar | Gestao de Frota Corporate</title>
-</head>
-<body style="font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 0;">
-    <header style="background-color: #0b2b40; color: #fff; padding: 15px 30px;">
-        <h2>Ecosystema Aero - AeroCar</h2>
-    </header>
-    <main style="padding: 30px;">
-        {% block content %}
-        <p>Bem-vindo ao módulo corporativo de Carpool & Frotas.</p>
-        {% endblock %}
-    </main>
-</body>
+<html lang="pt-br">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}AeroCar{% endblock %}</title>
+
+        <!-- Modern Typography -->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700&display=swap"
+            rel="stylesheet">
+
+        <!-- Padrão Aero: CSS Independente -->
+        <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+
+        {% block extra_css %}{% endblock %}
+    </head>
+
+    <body>
+        <nav>
+            <a href="/" class="logo">AeroCar</a> <span
+                style="color: var(--accent-blue); font-size: 0.6rem; opacity: 0.5;">v2</span>
+            <ul class="nav-links">
+                {% if session.get('user_id') %}
+                    {% set role = session.get('user_role', '') %}
+
+                    {# Gestão e Dashboard (L3+) #}
+                    {% if role in ['Facilities (Gestor Local)', 'Auditoria (Consultivo)', 'Administrador (L5)'] %}
+                        <li><a href="{{ url_for('dashboard.index') }}">Dashboard</a></li>
+                        <li><a href="{{ url_for('facilities.list_vehicles') }}">Frota</a></li>
+                        <li><a href="{{ url_for('incidents.index') }}">Incidentes</a></li>
+                    {% endif %}
+
+                    {# Auditoria (L4+) #}
+                    {% if role in ['Auditoria (Consultivo)', 'Administrador (L5)'] %}
+                        <li><a href="{{ url_for('auditing.index') }}">Auditoria</a></li>
+                    {% endif %}
+
+                    {# Links comuns para todos os logados #}
+                    <li><a href="{{ url_for('reservations.index') }}">Reservas</a></li>
+                    <li><a href="{{ url_for('carpool.find_rides') }}">Caronas</a></li>
+
+                    {# Configurações (Facilities, Auditoria, Admin) #}
+                    {% if role in ['Facilities (Gestor Local)', 'Auditoria (Consultivo)', 'Administrador (L5)'] %}
+                        <li><a href="{{ url_for('admin.settings') }}">Configurações</a></li>
+                    {% endif %}
+
+                    <li><a href="{{ url_for('auth.profile') }}">Perfil</a></li>
+                    <li><a href="{{ url_for('auth.logout') }}">Sair</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+
+        <main class="animate-fade">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+
+        <!-- Padrão Aero: Rodapé Dinâmico -->
+        <div class="aero-footer">
+            <div id="aero-clock">--:--:--</div>
+            <div>
+                <span>{{ config.APP_VERSION }}</span>
+                <span class="aero-badge badge-{{ config.APP_ENV|lower }}">{{ config.APP_ENV }}</span>
+            </div>
+        </div>
+
+        <!-- Padrão Aero: JS Independente -->
+        <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+        {% block extra_js %}{% endblock %}
+    </body>
+
 </html>

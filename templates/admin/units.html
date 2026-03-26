@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-narrow animate-fade">
+    <div class="flex-between dashboard-header">
+        <h1>Gestão de Unidades (Polos)</h1>
+        <a href="{{ url_for('admin.settings') }}" class="btn btn-secondary">Voltar</a>
+    </div>
+
+    <!-- Cadastro -->
+    <div class="card" style="margin-bottom: 3rem;">
+        <h3>Cadastrar Nova Unidade</h3>
+        <form method="POST" class="flex-center-y" style="align-items: flex-end; margin-top: 1rem; gap: 1rem;">
+            <input type="hidden" name="action" value="create">
+            <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                <label>Nome da Unidade / Localidade</label>
+                <input type="text" name="name" required placeholder="Ex: Filial Rio de Janeiro - LOG">
+            </div>
+            <button type="submit" class="btn">Adicionar</button>
+        </form>
+    </div>
+
+    <!-- Ativas -->
+    <h3 style="margin-bottom: 1.5rem;">Unidades Ativas</h3>
+    <div class="grid grid-2" style="margin-bottom: 3rem;">
+        {% for unit in active %}
+        <div class="card" style="padding: 1.5rem; margin-bottom: 0;">
+            <div class="flex-between" style="align-items: flex-start;">
+                <div>
+                    <h4 style="margin-bottom: 0.25rem;">{{ unit.name }}</h4>
+                    <span style="color: var(--text-dim); font-size: 0.75rem;">ID: {{ unit.id | string | truncate(18) }}</span>
+                </div>
+                <div class="flex-center-y" style="gap: 0.5rem;">
+                    <button class="btn btn-secondary btn-sm" onclick="openEditUnit('{{ unit.id }}', '{{ unit.name }}')">✏️ Editar</button>
+                    <form action="{{ url_for('admin.toggle_unit', unit_id=unit.id) }}" method="POST">
+                        <button type="submit" class="btn btn-warning btn-sm">⚠️ Desativar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+            <p style="color: var(--text-dim)">Nenhuma unidade ativa.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Desativadas -->
+    <h3 style="color: var(--text-dim); margin-bottom: 1.5rem;">Unidades Desativadas</h3>
+    <div class="grid grid-2" style="opacity: 0.8;">
+        {% for unit in inactive %}
+        <div class="card card-dashed" style="padding: 1.5rem; margin-bottom: 0;">
+            <div class="flex-between">
+                <div>
+                    <h4 style="color: var(--text-dim);">{{ unit.name }}</h4>
+                    <span class="badge">Arquivada</span>
+                </div>
+                <div class="flex-center-y" style="gap: 0.5rem;">
+                    <form action="{{ url_for('admin.toggle_unit', unit_id=unit.id) }}" method="POST">
+                        <button type="submit" class="btn btn-success btn-sm">Reativar</button>
+                    </form>
+                    <form action="{{ url_for('admin.delete_unit', unit_id=unit.id) }}" method="POST">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('ATENÇÃO: Deseja excluir permanentemente esta unidade? Esta ação não pode ser desfeita.')">🗑️ Excluir</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+            <p style="color: var(--text-dim)">Não há unidades desativadas.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal de Edição -->
+<div id="edit-overlay" class="overlay">
+    <div class="card modal">
+        <h3>Editar Unidade</h3>
+        <form method="POST">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="unit_id" id="edit-id">
+            <div class="form-group">
+                <label>Novo Nome</label>
+                <input type="text" name="name" id="edit-name" required>
+            </div>
+            <div class="grid grid-2" style="margin-top: 2rem;">
+                <button type="submit" class="btn">Salvar</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('edit-overlay')">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

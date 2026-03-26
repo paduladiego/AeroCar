@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-narrow animate-fade">
+    <h1>Check-out de Devolução</h1>
+    <div class="card">
+        <p style="margin-bottom: 1.5rem; color: var(--text-dim)">Finalize a sua viagem com o veículo <strong>{{ reservation.vehicle.license_plate }}</strong>.</p>
+        
+        <form method="POST">
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="final_mileage">Quilometragem Final (KM)</label>
+                    <input type="number" id="final_mileage" name="final_mileage" required>
+                </div>
+                <div class="form-group">
+                    <label for="fuel_level">Nível de Combustível (%)</label>
+                    <input type="number" id="fuel_level" name="fuel_level" required min="0" max="100">
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="fuel_cost">Custos de Abastecimento (R$)</label>
+                    <input type="number" id="fuel_cost" step="0.01" name="fuel_cost" value="0.00">
+                </div>
+                <div class="form-group">
+                    <label for="toll_cost">Custos de Portagens (R$)</label>
+                    <input type="number" id="toll_cost" step="0.01" name="toll_cost" value="0.00">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="new_damage_notes">Novas Avarias / Limpeza</label>
+                <textarea id="new_damage_notes" name="new_damage_notes" rows="3" placeholder="Informe qualquer problema ocorrido na viagem..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-block" style="margin-top: 1.5rem;">Finalizar Devolução</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

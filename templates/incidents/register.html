@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-narrow animate-fade">
+    <h1>Registrar Novo Incidente</h1>
+    <div class="card">
+        <form method="POST">
+            <div class="form-group">
+                <label for="vehicle_id">Veículo Envolvido</label>
+                <select name="vehicle_id" id="vehicle_id" required>
+                    <option value="" disabled selected>Selecione o veículo</option>
+                    {% for v in vehicles %}
+                    <option value="{{ v.id }}">{{ v.license_plate }} - {{ v.brand }} {{ v.model }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="infraction_time">Data e Hora do Incidente</label>
+                    <input type="datetime-local" id="infraction_time" name="infraction_time" required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">Valor da Multa (R$)</label>
+                    <input type="number" id="amount" step="0.01" name="amount" required placeholder="0.00">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="description">Descrição / Infração</label>
+                <textarea id="description" name="description" rows="4" required placeholder="Ex: Excesso de velocidade (Art. 218)..."></textarea>
+            </div>
+
+            <p style="font-size: 0.85rem; color: var(--text-dim); margin-bottom: 2rem;">
+                * O sistema tentará associar automaticamente o condutor baseado no histórico de reservas finalizadas.
+            </p>
+
+            <div class="grid grid-2">
+                <button type="submit" class="btn">Salvar Registro</button>
+                <a href="{{ url_for('incidents.index') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

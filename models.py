@@ -9,28 +9,41 @@ db = SQLAlchemy()
 # Matriz de Acessos (Aero Ecosystem Níveis 1 a 5)
 # -------------------------------------------------------------------
 class UserRole:
-    USER_L1 = 'USER_L1'          # Nível 1: Visualização/Interação restrita (Passageiro)
-    OPERATIONAL_L2 = 'OPERATIONAL_L2' # Nível 2: Registro diário (Motorista)
-    LOCAL_MGR_L3 = 'LOCAL_MGR_L3'     # Nível 3: Gestão Local (Facilities/Frota)
-    HYBRID_MGR_L4 = 'HYBRID_MGR_L4'   # Nível 4: Auditoria / Gestão Híbrida 
-    ADMIN_L5 = 'ADMIN_L5'        # Nível 5: Admin Técnico
+    USER_L1 = 'Usuário (Passageiro)'
+    OPERATIONAL_L2 = 'Motorista (Operacional)'
+    LOCAL_MGR_L3 = 'Facilities (Gestor Local)'
+    AUDITOR_L4 = 'Auditoria (Consultivo)'
+    ADMIN_L5 = 'Administrador (L5)'
+
+class AccountStatus:
+    ACTIVE = 'Ativo'
+    BLOCKED = 'Bloqueado'
+    DELETED = 'Deletado'
 
 class DriverStatus:
-    NONE = 'nao_solicitado'
-    PENDING = 'aguardando_aprovacao'
-    APPROVED = 'aprovado'
-    REJECTED = 'rejeitado'
+    NONE = 'Não solicitado'
+    PENDING = 'Aguardando Aprovação'
+    APPROVED = 'Aprovado'
+    REJECTED = 'Rejeitado'
+    BLOCKED = 'Suspenso'
 
 class VehicleStatus:
-    AVAILABLE = 'AVAILABLE'
-    MAINTENANCE = 'MAINTENANCE'
-    CLEANING = 'CLEANING'
-    RESERVED_SPECIAL = 'RESERVED_SPECIAL'
-    IN_USE = 'IN_USE'
+    AVAILABLE = 'Disponível'
+    MAINTENANCE = 'Em Manutenção'
+    CLEANING = 'Em Limpeza'
+    RESERVED_SPECIAL = 'Reserva Especial'
+    IN_USE = 'Em Uso'
 
 class OwnershipType:
-    RENTED = 'RENTED'
-    OWNED = 'OWNED'
+    RENTED = 'Alugado'
+    OWNED = 'Próprio'
+
+class ReservationStatus:
+    SCHEDULED = 'Agendada'
+    IN_PROGRESS = 'Em Andamento'
+    COMPLETED = 'Concluída'
+    CANCELLED = 'Cancelada'
+    ABANDONED = 'Não Compareceu'
 
 # -------------------------------------------------------------------
 # ORM Models
@@ -50,19 +63,50 @@ class User(db.Model):
     __table_args__ = {'schema': 'aerocar'}
     
     id = db.Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    full_name = db.Column(db.String(150), nullable=False)
+    _full_name = db.Column('full_name', db.String(255), nullable=False)
     username = db.Column(db.String(50), unique=True, nullable=True)
     email = db.Column(db.String(255), unique=True, nullable=False)
-    phone = db.Column(db.String(20), nullable=True)
+    _phone = db.Column('phone', db.String(255), nullable=True)
     password_hash = db.Column(db.String(255), nullable=True)
     role = db.Column(db.String(50), nullable=False, default=UserRole.USER_L1)
     driver_status = db.Column(db.String(50), default=DriverStatus.NONE)
+    account_status = db.Column(db.String(50), default=AccountStatus.ACTIVE)
     
+    @property
+    def full_name(self):
+        from utils.security import decrypt_data
+        return decrypt_data(self._full_name)
+    
+    @full_name.setter
+    def full_name(self, value):
+        from utils.security import encrypt_data
+        self._full_name = encrypt_data(value)
+
+    @property
+    def phone(self):
+        from utils.security import decrypt_data
+        return decrypt_data(self._phone)
+    
+    @phone.setter
+    def phone(self, value):
+        from utils.security import encrypt_data
+        self._phone = encrypt_data(value)
+
     unit_id = db.Column(UUID(as_uuid=True), db.ForeignKey('aerocar.units.id'), nullable=True)
     unit = db.relationship('Unit', backref='users')
     
+    _license_number = db.Column('license_number', db.String(255), nullable=True)
     
-    license_number = db.Column(db.String(50), nullable=True)
+    @property
+    def license_number(self):
+        from utils.security import decrypt_data
+        return decrypt_data(self._license_number)
+    
+    @license_number.setter
+    def license_number(self, value):
+        from utils.security import encrypt_data
+        self._license_number = encrypt_data(value)
+    
     license_expiry_date = db.Column(db.Date, nullable=True)
     license_photo_uri = db.Column(db.String(1024), nullable=True)
     

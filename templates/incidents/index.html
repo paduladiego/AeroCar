@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="flex-between dashboard-header">
+    <h1>Registro de Incidentes e Multas</h1>
+    <a href="{{ url_for('incidents.register') }}" class="btn">Cadastrar Nova Multa</a>
+</div>
+
+<div class="card" style="padding: 0; overflow: hidden;">
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Data/Hora</th>
+                    <th>Veículo</th>
+                    <th>Motorista Responsável</th>
+                    <th>Valor (R$)</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if incidents %}
+                    {% for inc in incidents %}
+                    <tr>
+                        <td>{{ inc.infraction_time.strftime('%d/%m/%Y %H:%M') }}</td>
+                        <td>{{ inc.vehicle.license_plate }}</td>
+                        <td>
+                            {% if inc.driver %}
+                                {{ inc.driver.full_name }}
+                            {% else %}
+                                <span class="text-danger">Não Identificado</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ "%.2f"|format(inc.amount) }}</td>
+                        <td>
+                            <span class="badge {% if inc.status == 'PAID' %}badge-success{% else %}badge-danger{% endif %}">
+                                {{ inc.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <form action="{{ url_for('incidents.update_status', inc_id=inc.id) }}" method="POST">
+                                <select name="status" onchange="this.form.submit()" style="padding: 4px; font-size: 0.8rem;">
+                                    <option value="PENDING" {% if inc.status == 'PENDING' %}selected{% endif %}>Pendente</option>
+                                    <option value="PAID" {% if inc.status == 'PAID' %}selected{% endif %}>Pago</option>
+                                    <option value="APPEALIN_PROCESS" {% if inc.status == 'APPEALIN_PROCESS' %}selected{% endif %}>Em Recurso</option>
+                                </select>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="6" style="padding: 2rem; text-align: center;" class="text-dim">Nenhum incidente registrado.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,185 @@
+{% extends "admin/settings_layout.html" %}
+
+{% block settings_content %}
+<div class="flex-between" style="margin-bottom: 1.5rem;">
+    <h2 class="settings-tab-title" style="margin-bottom: 0;">Gestão de Usuários e Acessos</h2>
+    {% if session.get('user_role') != 'AUDITOR_L4' %}
+    <button class="btn btn-success" onclick="openUserModal('new')">+ Novo Usuário</button>
+    {% endif %}
+</div>
+
+<div class="table-container">
+    <table class="table searchable-table">
+        <thead>
+            <tr>
+                <th>Nome / Info</th>
+                <th>Login (E-mail)</th>
+                <th>CNH / Validade</th>
+                <th>Papel / Status</th>
+                <th style="min-width: 150px;">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr {% if u.account_status == 'DELETED' %}style="opacity: 0.5; background: rgba(239, 68, 68, 0.05);"{% endif %}>
+                <td>
+                    <strong>{{ u.full_name }}</strong><br>
+                    <span class="text-dim" style="font-size: 0.8rem;">
+                        {% if u.unit %}{{ u.unit.name }}{% else %}Sem Unidade base{% endif %}
+                    </span>
+                </td>
+                <td>
+                    {{ u.email }}<br>
+                    <span class="text-dim" style="font-size: 0.8rem;">User: <strong>{{ u.username or 'N/D' }}</strong></span>
+                </td>
+                <td>
+                    {% if u.license_number %}
+                        {{ u.license_number }}<br>
+                        <span class="text-dim" style="font-size: 0.8rem;">Vence: {{ u.license_expiry_date.strftime('%d/%m/%Y') if u.license_expiry_date else 'N/D' }}</span>
+                        <br>
+                        <span class="badge badge-{% if u.driver_status == 'Aprovado' %}success{% elif u.driver_status == 'Suspenso' %}danger{% else %}warning{% endif %}" style="margin-top: 4px;">
+                            {{ u.driver_status }}
+                        </span>
+                    {% else %}
+                        <span class="text-dim" style="font-size: 0.85rem;">Não é Motorista</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge badge-{% if u.role == 'Administrador (L5)' %}danger{% elif u.role == 'Auditoria (Consultivo)' %}info{% elif u.role == 'Facilities (Gestor Local)' %}warning{% else %}success{% endif %}" style="margin-bottom: 4px; padding: 4px 8px;">
+                        {{ u.role }}
+                    </span>
+                    <br>
+                    <span class="badge badge-{% if u.account_status == 'Ativo' %}success{% elif u.account_status == 'Bloqueado' %}warning{% else %}danger{% endif %}">
+                        {{ u.account_status }}
+                    </span>
+                </td>
+                <td>
+                    {% if session.get('user_role') != 'AUDITOR_L4' %}
+                        <div class="flex-center-y" style="gap: 5px; flex-wrap: wrap;">
+                            <button class="btn btn-secondary btn-sm" title="Editar Perfil" onclick="openUserModal('edit', '{{ u.id }}', '{{ u.full_name }}', '{{ u.email }}', '{{ u.username }}', '{{ u.unit_id }}', '{{ u.role }}', '{{ u.account_status }}')">✏️</button>
+                            
+                            <!-- Promover e Despromover Facilities -->
+                            {% if u.role == 'USER_L1' %}
+                                <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="promote_l3"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-success btn-sm" title="Promover a Facilities / L3">⬆️ Facil</button></form>
+                            {% elif u.role == 'LOCAL_MGR_L3' %}
+                                <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="demote_l1"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-warning btn-sm" title="Rebaixar a Usuário">⬇️ User</button></form>
+                            {% endif %}
+                            
+                            <!-- Bloqueio de Login -->
+                            {% if u.account_status == 'ACTIVE' %}
+                                <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="block_account"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-warning btn-sm" title="Bloquear Acesso">🚫</button></form>
+                            {% elif u.account_status == 'BLOCKED' %}
+                                <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="unblock_account"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-success btn-sm" title="Desbloquear">✅</button></form>
+                            {% endif %}
+                            
+                            <!-- Revogar Motorista -->
+                            {% if u.license_number and u.driver_status != 'bloqueado' %}
+                                <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="revoke_driver"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-danger btn-sm" title="Revogar/Bloquear CNH">🚗🚫</button></form>
+                            {% elif u.driver_status == 'bloqueado' %}
+                                <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="approve_driver"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-success btn-sm" title="Reativar Motorista">🚗✅</button></form>
+                            {% endif %}
+
+                            <!-- Delete / Restore -->
+                            {% if u.account_status != 'DELETED' %}
+                            <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="delete_account"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-outline-danger btn-sm" onclick="return confirm('Deseja deletar (Soft-Delete) este usuário do sistema? Ele será desativado permanentemente mas manterá o histórico.')" title="Deletar (Soft Delete)">🗑️</button></form>
+                            {% else %}
+                            <form action="{{ url_for('admin.users_action') }}" method="POST"><input type="hidden" name="action" value="restore_account"><input type="hidden" name="user_id" value="{{ u.id }}"><button class="btn btn-success btn-sm" title="Reabilitar (Restaurar)" onclick="return confirm('Restaurar acesso do usuário?')">♻️</button></form>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <span class="text-dim">Consultivo</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-dim); padding: 2rem;">Nenhum usuário cadastrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Usuário -->
+<div id="user-overlay" class="overlay">
+    <div class="card modal">
+        <h3 id="user-modal-title">Novo Usuário</h3>
+        <form method="POST" action="{{ url_for('admin.users_action') }}">
+            <input type="hidden" name="action" id="user-p-action" value="create_user">
+            <input type="hidden" name="user_id" id="user-id">
+            
+            <div class="form-group">
+                <label>Nome Completo</label>
+                <input type="text" name="full_name" id="user-name" required>
+            </div>
+            <div class="form-group" style="display: flex; gap: 1rem;">
+                <div style="flex: 1;">
+                    <label>E-mail (obrigatório)</label>
+                    <input type="email" name="email" id="user-email" required>
+                </div>
+                <div style="flex: 1;">
+                    <label>Login Corporativo</label>
+                    <input type="text" name="username" id="user-username">
+                </div>
+            </div>
+            
+            <div class="form-group" style="display: flex; gap: 1rem;">
+                <div style="flex: 1;">
+                    <label>Papel Executivo</label>
+                    <select name="role" id="user-role">
+                        <option value="USER_L1">Passageiro / Normal (L1)</option>
+                        <option value="LOCAL_MGR_L3">Facilities / Frota (L3)</option>
+                        <option value="AUDITOR_L4">Auditor Global (L4)</option>
+                        <option value="ADMIN_L5">Admin Técnico (L5)</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label>Unidade Base</label>
+                    <select name="unit_id" id="user-unit">
+                        <option value="None">Sem Unidade / Corporativo</option>
+                        {% for unit in units %}
+                            <option value="{{ unit.id }}">{{ unit.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-2" style="margin-top: 1.5rem;">
+                <button type="submit" class="btn btn-success">Salvar Mudanças</button>
+                <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block settings_js %}
+<script>
+function openUserModal(mode, id, name, email, username, unit_id, role, status) {
+    if (mode === 'new') {
+        document.getElementById('user-modal-title').textContent = 'Cadastrar Novo Usuário ou Auditor';
+        document.getElementById('user-p-action').value = 'create_user';
+        document.getElementById('user-id').value = '';
+        document.getElementById('user-name').value = '';
+        document.getElementById('user-email').value = '';
+        document.getElementById('user-username').value = '';
+        document.getElementById('user-role').value = 'USER_L1';
+        document.getElementById('user-unit').value = 'None';
+    } else {
+        document.getElementById('user-modal-title').textContent = 'Editar Usuário Rápido';
+        document.getElementById('user-p-action').value = 'edit_user';
+        document.getElementById('user-id').value = id;
+        document.getElementById('user-name').value = name;
+        document.getElementById('user-email').value = email;
+        document.getElementById('user-username').value = username !== 'None' ? username : '';
+        document.getElementById('user-role').value = role;
+        document.getElementById('user-unit').value = unit_id && unit_id !== 'None' ? unit_id : 'None';
+    }
+    document.getElementById('user-overlay').classList.add('active');
+}
+
+function closeUserModal() {
+    document.getElementById('user-overlay').classList.remove('active');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-narrow animate-fade">
+    <div class="flex-between dashboard-header">
+        <h1>Configurações do Sistema</h1>
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Voltar</a>
+    </div>
+
+    <div class="card">
+        <form method="POST">
+            <h3>Controle de Acesso (Registros)</h3>
+            <p style="color: var(--text-dim); margin-bottom: 1.5rem; font-size: 0.9rem;">
+                Defina os e-mails ou domínios permitidos para novos usuários. <br>
+                <strong>Exemplo:</strong> <code>diego@empresa.com, @dexco.com.br, @aerocorp.mock</code>
+            </p>
+            
+            <div class="form-group">
+                <label>Lista de Autorização (separada por vírgula)</label>
+                <textarea name="allowed_emails" rows="4" placeholder="Deixe vazio para liberar o cadastro para qualquer e-mail">{{ allowed_emails }}</textarea>
+            </div>
+
+            <button type="submit" class="btn">Salvar Configurações</button>
+        </form>
+    </div>
+
+    <div class="card card-danger">
+        <h3 class="text-danger">Zona de Perigo</h3>
+        <p style="color: var(--text-dim); margin-bottom: 1rem;">Gerenciar as unidades da empresa (polos de veículos).</p>
+        <a href="{{ url_for('admin.list_units') }}" class="btn btn-danger">Gerenciar Unidades</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="dashboard-header">Gestão de Caronas</h1>
+
+<div class="grid grid-2">
+    {% if user.driver_status == 'aprovado' %}
+    <!-- Pedidos para minhas viagens (Motorista) -->
+    <div class="card">
+        <h3>Pedidos Recebidos (Motorista)</h3>
+        {% if as_driver %}
+            <ul class="list-unstyled" style="margin-top: 1.5rem;">
+                {% for req in as_driver %}
+                <li class="list-item">
+                    <strong>{{ req.passenger.full_name }}</strong> deseja carona <br>
+                    <small class="text-dim">Veículo: {{ req.reservation.vehicle.license_plate }}</small>
+                    <div style="margin-top: 0.5rem;">
+                        <span class="badge badge-info">{{ req.status }}</span>
+                    </div>
+                    
+                    {% if req.status == 'PENDING' %}
+                    <div class="grid grid-2" style="margin-top: 1rem; gap: 0.5rem;">
+                        <form action="{{ url_for('carpool.approve_request', req_id=req.id) }}" method="POST">
+                            <button class="btn btn-success btn-sm btn-block">Aprovar</button>
+                        </form>
+                        <form action="{{ url_for('carpool.reject_request', req_id=req.id) }}" method="POST">
+                            <button class="btn btn-danger btn-sm btn-block">Recusar</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-dim" style="margin-top: 1.5rem;">Nenhum pedido de carona para suas viagens.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Meus pedidos de carona (Passageiro) -->
+    <div class="card">
+        <h3>Meus Pedidos de Carona</h3>
+        {% if as_passenger %}
+            <ul class="list-unstyled" style="margin-top: 1.5rem;">
+                {% for req in as_passenger %}
+                <li class="list-item">
+                    Viagem com <strong>{{ req.reservation.driver.full_name }}</strong> <br>
+                    <small class="text-dim">Veículo: {{ req.reservation.vehicle.model }} ({{ req.reservation.vehicle.license_plate }})</small>
+                    <div style="margin-top: 0.5rem;">
+                        <span class="badge {% if req.status == 'APPROVED' %}badge-success{% elif req.status == 'REJECTED' %}badge-danger{% else %}badge-info{% endif %}">
+                            {{ req.status }}
+                        </span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-dim" style="margin-top: 1.5rem;">Você ainda não solicitou caronas.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "admin/settings_layout.html" %}
+
+{% block settings_content %}
+<h2 class="settings-tab-title">Gerenciar Unidades</h2>
+<p class="text-dim" style="margin-bottom: 1.5rem;">Crie, edite ou desative os pólos/unidades físicas que existem na empresa.</p>
+
+<!-- Cadastro -->
+<div class="card" style="margin-bottom: 2rem; padding: 1.5rem;">
+    <h3 style="font-size: 1.1rem; margin-bottom: 1rem;">Cadastrar Nova Unidade</h3>
+    <form method="POST" action="{{ url_for('admin.units_action') }}" class="flex-center-y" style="align-items: flex-end; gap: 1rem;">
+        <input type="hidden" name="action" value="create">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label>Nome da Unidade / Localidade</label>
+            <input type="text" name="name" required placeholder="Ex: Filial Rio de Janeiro - LOG" {% if session.get('user_role') == 'AUDITOR_L4' %}disabled{% endif %}>
+        </div>
+        <button type="submit" class="btn btn-success" {% if session.get('user_role') == 'AUDITOR_L4' %}disabled{% endif %}>+ Adicionar</button>
+    </form>
+</div>
+
+<!-- Ativas -->
+<h3 style="margin-bottom: 1rem; font-size: 1.1rem;">Unidades Ativas</h3>
+<div class="grid grid-2" style="margin-bottom: 2rem;">
+    {% for unit in active %}
+    <div class="card searchable-item" style="padding: 1.25rem; margin-bottom: 0;">
+        <div class="flex-between" style="align-items: flex-start;">
+            <div>
+                <h4 style="margin-bottom: 0.25rem; font-size: 1rem;">{{ unit.name }}</h4>
+                <span style="color: var(--text-dim); font-size: 0.75rem;">ID: {{ unit.id | string | truncate(18, True, '...') }}</span>
+            </div>
+            {% if session.get('user_role') != 'AUDITOR_L4' %}
+            <div class="flex-center-y" style="gap: 0.5rem;">
+                <button class="btn btn-secondary btn-sm" onclick="openEditUnit('{{ unit.id }}', '{{ unit.name }}')">✏️</button>
+                <form action="{{ url_for('admin.toggle_unit', unit_id=unit.id) }}" method="POST">
+                    <button type="submit" class="btn btn-warning btn-sm" title="Desativar">⚠️</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+        <p style="color: var(--text-dim)" class="searchable-item">Nenhuma unidade ativa.</p>
+    {% endfor %}
+</div>
+
+<!-- Desativadas -->
+<h3 style="color: var(--text-dim); margin-bottom: 1rem; font-size: 1.1rem;">Unidades Arquivadas</h3>
+<div class="grid grid-2" style="opacity: 0.8;">
+    {% for unit in inactive %}
+    <div class="card card-dashed searchable-item" style="padding: 1.25rem; margin-bottom: 0;">
+        <div class="flex-between">
+            <div>
+                <h4 style="color: var(--text-dim); font-size: 1rem;">{{ unit.name }}</h4>
+                <span class="badge">Arquivada</span>
+            </div>
+            {% if session.get('user_role') != 'AUDITOR_L4' %}
+            <div class="flex-center-y" style="gap: 0.5rem;">
+                <form action="{{ url_for('admin.toggle_unit', unit_id=unit.id) }}" method="POST">
+                    <button type="submit" class="btn btn-success btn-sm">Reativar</button>
+                </form>
+                <form action="{{ url_for('admin.delete_unit', unit_id=unit.id) }}" method="POST">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('ATENÇÃO: Deseja excluir permanentemente esta unidade? Esta ação não pode ser desfeita.')">🗑️</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+        <p style="color: var(--text-dim)" class="searchable-item">Não há unidades desativadas.</p>
+    {% endfor %}
+</div>
+
+<!-- Modal de Edição -->
+<div id="edit-overlay" class="overlay">
+    <div class="card modal">
+        <h3>Editar Unidade</h3>
+        <form method="POST" action="{{ url_for('admin.units_action') }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="unit_id" id="edit-id">
+            <div class="form-group">
+                <label>Novo Nome</label>
+                <input type="text" name="name" id="edit-name" required>
+            </div>
+            <div class="grid grid-2" style="margin-top: 2rem;">
+                <button type="submit" class="btn">Salvar</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal('edit-overlay')">Cancelar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block settings_js %}
+<script>
+function openEditUnit(id, name) {
+    document.getElementById('edit-id').value = id;
+    document.getElementById('edit-name').value = name;
+    document.getElementById('edit-overlay').classList.add('active');
+}
+function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+}
+</script>
+{% endblock %}

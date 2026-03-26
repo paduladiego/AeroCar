@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Configurações - AeroCar{% endblock %}
+
+{% block extra_css %}
+<style>
+.settings-container {
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+}
+.settings-sidebar {
+    width: 280px;
+    background: var(--secondary-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.sidebar-header {
+    background: rgba(0,0,0,0.2);
+    padding: 1.25rem 1rem;
+    font-weight: 600;
+    border-bottom: 1px solid var(--glass-border);
+    font-size: 1.1rem;
+}
+.sidebar-menu {
+    list-style: none;
+}
+.sidebar-item {
+    display: block;
+    padding: 1rem 1.25rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    transition: all 0.2s;
+    font-size: 0.95rem;
+}
+.sidebar-item:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--text-main);
+}
+.sidebar-item.active {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-blue);
+    border-left: 4px solid var(--accent-blue);
+    font-weight: 600;
+}
+.settings-content {
+    flex: 1;
+    background: var(--secondary-bg);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    padding: 2rem;
+    min-height: 500px;
+}
+.search-bar {
+    width: 100%;
+    margin-bottom: 1.5rem;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.search-bar input {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    border-radius: 8px;
+    border: 1px solid var(--glass-border);
+    background: rgba(15, 23, 42, 0.5);
+    color: var(--text-main);
+    font-size: 0.95rem;
+}
+.search-bar input:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+}
+.search-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--text-dim);
+}
+.settings-tab-title {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+    font-family: 'Outfit', sans-serif;
+    color: var(--accent-blue);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header flex-between">
+    <div>
+        <h1>Configurações do Sistema</h1>
+        <p class="text-dim">Gerenciamento administrativo, permissões e restrições globais.</p>
+    </div>
+</div>
+
+<div class="settings-container">
+    <!-- Sidebar Menu (Ordem Alfabética) -->
+    <div class="settings-sidebar">
+        <div class="sidebar-header">
+            Opções (A-Z)
+        </div>
+        <ul class="sidebar-menu">
+            {% if session.get('user_role') != 'Facilities (Gestor Local)' %}
+            <li>
+                <a href="{{ url_for('admin.emails') }}" class="sidebar-item {% if active_tab == 'emails' %}active{% endif %}">
+                    🛡️ Controle de Email de Acesso
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('admin.list_units') }}" class="sidebar-item {% if active_tab == 'units' %}active{% endif %}">
+                    🏢 Gerenciar Unidade
+                </a>
+            </li>
+            {% endif %}
+            <li>
+                <a href="{{ url_for('admin.users') }}" class="sidebar-item {% if active_tab == 'users' %}active{% endif %}">
+                    👥 Gestão de Usuários
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Content Area -->
+    <div class="settings-content animate-fade">
+        <div class="search-bar">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="globalSearch" placeholder="Pesquisar registros nesta aba (digite para filtrar)..." autocomplete="off">
+        </div>
+        
+        {% block settings_content %}{% endblock %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Busca Dinâmica Client-side com Normalização de Acentos
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('globalSearch');
+    if (!searchInput) return;
+
+    // Função para remover acentos e converter para lowercase
+    const normalizeStr = (str) => {
+        return str.normalize('NFD').replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    };
+
+    searchInput.addEventListener('keyup', function() {
+        const term = normalizeStr(this.value);
+        
+        // Filtrar linhas de qualquer tabela com classe 'searchable-table'
+        const tables = document.querySelectorAll('.searchable-table tbody tr');
+        
+        tables.forEach(row => {
+            const text = normalizeStr(row.textContent);
+            if (text.includes(term)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+        
+        // Suporte a cards iteráveis caso não seja tabela
+        const cards = document.querySelectorAll('.searchable-item');
+        cards.forEach(card => {
+            const text = normalizeStr(card.textContent);
+            if (text.includes(term)) {
+                card.style.display = '';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+});
+</script>
+{% block settings_js %}{% endblock %}
+{% endblock %}
+{% endblock %}

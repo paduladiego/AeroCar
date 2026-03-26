@@ -160,3 +160,55 @@ Todos os comandos de gestão da aplicação devem ser executados **dentro do con
 - `systemctl restart filebrowser`: Reinicia o serviço do gerenciador de arquivos.
 - `systemctl stop filebrowser`: Para o serviço (necessário para manipulação direta do banco `.db` do próprio FileBrowser).
 - `filebrowser users update padula.one --password <nova_senha> --database /etc/filebrowser/filebrowser.db`: Atualiza senha via terminal.
+
+---
+
+## Scripts de Manutenção (./00_temp/)
+
+Para scripts utilitários de uso único ou migrações manuais localizadas na pasta `00_temp/`, deve-se seguir o padrão de injeção de diretório raiz para garantir a integridade do contexto Flask:
+
+```python
+import sys, os
+# Sincroniza o contexto com a raiz do projeto
+root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(root)
+sys.path.append(root)
+
+from app import create_app
+app = create_app()
+# ... lógica do script
+```
+
+Este padrão garante que o script carregue o `.env` correto, encontre os modelos SQLAlchemy e as rotas sem erros de importação.
+
+# COMANDOS RÁPIDOS
+
+## Ativar o ambiente virtual
+source .venv/Scripts/activate
+## Garantir que as dependências do Padrão Aero estão instaladas
+pip install -r requirements.txtpip install -r requirements.txt
+## Rodar a aplicação
+python app.py
+
+## Manter dados
+
+### Parar o serviço
+docker compose stop
+### 1. Remover o serviço mantendo os dados
+docker compose down
+## Reiniciar completamente Apaga dados
+### 1. Apaga totalmente o banco de dados quebrado e seu volume raiz
+docker compose down -v
+
+## 2. Sobe um banco de dados 100% virgem
+docker compose up db -d
+## 3. Exclui a pasta de migrações que falhou no passo anterior (para não misturar)
+rm -rf migrations
+## 4. Inicia as migrações no seu projeto
+flask db init
+## 5. Mapeia todo o seu código LGPD para gerar a versão #1 limpa
+flask db migrate -m "Schema AeroCar Completo LGPD"
+## 6. Injeta essas tabelas no banco de dados novo que subimos no passo 2
+flask db upgrade
+## 7. Preenche com o Admin e Unidades iniciais
+flask bootstrap

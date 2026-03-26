@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="animate-fade" style="max-width: 800px; margin: 0 auto;">
+    <h1>Meu Perfil</h1>
+    
+    <div class="card">
+        <form method="POST" enctype="multipart/form-data">
+            <h3>Informações Básicas</h3>
+            <div class="grid grid-2" style="margin-bottom: 1.5rem;">
+                <div class="form-group">
+                    <label>Usuário Corporativo</label>
+                    {% if not user.username %}
+                        <input type="text" name="username" required placeholder="Escolha um nome de usuário" autocomplete="off" autofocus>
+                        <small style="color: var(--warning-amber);">Obrigatório para finalizar seu cadastro no sistema.</small>
+                    {% else %}
+                        <input type="text" value="{{ user.username }}" disabled>
+                        <small style="color: var(--text-dim);">O identificador de usuário não pode ser alterado.</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label>Nome Completo</label>
+                    <input type="text" name="full_name" value="{{ user.full_name }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Telefone / WhatsApp</label>
+                    <input type="text" name="phone" value="{{ user.phone or '' }}" placeholder="(00) 00000-0000">
+                </div>
+            </div>
+
+            <div class="hr-divider"></div>
+
+            <h3>Status de Condutor</h3>
+            {% if user.driver_status == 'Aprovado' %}
+                <div class="alert alert-success">✅ Você é um motorista aprovado no sistema AeroCar.</div>
+            {% elif user.driver_status == 'Aguardando Aprovação' %}
+                <div class="alert alert-warning">⏳ Sua solicitação está sendo analisada pela equipe de Facilities.</div>
+            {% elif user.driver_status == 'Rejeitado' %}
+                <div class="alert alert-danger">❌ Sua solicitação foi recusada. Verifique os dados e tente novamente.</div>
+            {% else %}
+                <p style="color: var(--text-dim); margin-bottom: 1.5rem;">
+                    Você está cadastrado como <strong>Passageiro</strong>. Para reservar e dirigir veículos, solicite o perfil de motorista abaixo.
+                </p>
+            {% endif %}
+
+            {% if user.driver_status in ['Não solicitado', 'Rejeitado'] and user.role not in ['Administrador (L5)', 'Auditoria (Consultivo)'] %}
+            <div id="driver-request-section" class="section-box">
+                <label class="flex-center-y" style="cursor: pointer; margin-bottom: 1.5rem;">
+                    <input type="checkbox" name="request_driver" value="1" id="req-check" style="width: auto;">
+                    <strong>Desejo solicitar permissão para dirigir</strong>
+                </label>
+
+                <div id="driver-fields" class="hidden">
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label>Número da CNH</label>
+                            <input type="text" name="license_number" placeholder="Digite apenas números">
+                        </div>
+                        <div class="form-group">
+                            <label>Validade da CNH</label>
+                            <input type="date" name="license_expiry_date">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Foto da CNH (Frente e Verso)</label>
+                        <input type="file" name="license_photo" accept="image/*">
+                        <small style="color: var(--text-dim); display: block; margin-top: 0.5rem;">Formatos aceitos: JPG, PNG. Máximo 5MB.</small>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div style="margin-top: 2rem; display: flex; gap: 1rem; align-items: center;">
+                <button type="submit" class="btn">Salvar Alterações</button>
+                
+                {% if user.role != 'ADMIN_L5' %}
+                    <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline" style="text-decoration: none;">
+                        Alterar Senha
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

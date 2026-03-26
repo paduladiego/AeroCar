@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-narrow animate-fade">
+    <h1 class="dashboard-header">Cadastrar Veículo</h1>
+    
+    <div class="card">
+        <form method="POST">
+            <div class="form-group">
+                <label>Unidade / Polo de Origem</label>
+                <select name="unit_id" required>
+                    <option value="" disabled selected>Selecione onde o veículo ficará</option>
+                    {% for unit in units %}
+                        <option value="{{ unit.id }}">{{ unit.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="brand">Marca</label>
+                    <input type="text" id="brand" name="brand" required placeholder="Ex: Toyota">
+                </div>
+                <div class="form-group">
+                    <label for="model">Modelo</label>
+                    <input type="text" id="model" name="model" required placeholder="Ex: Corolla">
+                </div>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="form-group">
+                    <label for="license_plate">Placa</label>
+                    <input type="text" id="license_plate" name="license_plate" required placeholder="ABC-1234">
+                </div>
+                <div class="form-group">
+                    <label for="color">Cor</label>
+                    <input type="text" id="color" name="color" required placeholder="Prata">
+                </div>
+                <div class="form-group">
+                    <label for="manufacture_year">Ano</label>
+                    <input type="number" id="manufacture_year" name="manufacture_year" required value="2024">
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label for="passenger_capacity">Capacidade (Passageiros)</label>
+                    <input type="number" id="passenger_capacity" name="passenger_capacity" required value="4">
+                </div>
+                <div class="form-group">
+                    <label for="ownership_type">Tipo de Propriedade</label>
+                    <select name="ownership_type" id="ownership_type">
+                        <option value="OWNED">Próprio</option>
+                        <option value="RENTED">Alugado (Renting)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="mileage_group" class="form-group hidden">
+                <label for="mileage_limit">Limite de KM Contratual</label>
+                <input type="number" id="mileage_limit" name="mileage_limit" placeholder="Ex: 40000">
+            </div>
+
+            <div class="grid grid-2" style="margin-top: 1.5rem;">
+                <button type="submit" class="btn">Salvar Veículo</button>
+                <a href="{{ url_for('facilities.list_vehicles') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<!-- Logic handled by main.js ownership toggle -->
+{% endblock %}
